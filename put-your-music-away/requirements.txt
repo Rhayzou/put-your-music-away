@@ -1,2 +1,0 @@
-mutagen>=1.45
-PySide6-Essentials>=6.5
