@@ -13,6 +13,8 @@ Artiste/
   Singles/
 ```
 
+![Aperçu](assets/screenshot.png)
+
 ## Fonctions
 
 - Aperçu de la destination de chaque fichier avant d'agir
@@ -24,7 +26,7 @@ Artiste/
 - Regroupe les albums coupés en deux par un featuring
 - Thèmes clair et sombre, français et anglais
 
-## Avant de commencer
+## ⚠️ Avant de commencer
 
 Ce programme déplace des fichiers et peut modifier des tags. **Sauvegarde ta
 musique** et essaie d'abord sur un petit dossier.

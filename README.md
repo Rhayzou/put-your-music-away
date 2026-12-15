@@ -13,6 +13,8 @@ Artist/
   Singles/
 ```
 
+![Preview](assets/screenshot.png)
+
 ## Features
 
 - Preview of every file's destination before anything happens
@@ -24,7 +26,7 @@ Artist/
 - Merges albums split in two by a featuring
 - Light and dark themes, English and French
 
-## Before you start
+## ⚠️ Before you start
 
 This program moves files and can edit tags. **Back up your music first**, and
 try it on a small folder.
