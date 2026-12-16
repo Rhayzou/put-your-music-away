@@ -62,18 +62,27 @@ def test_featuring_joins_the_main_artist_but_duos_stay(tmp_path):
     assert "Simon & Garfunkel/Albums/Z/T.flac" in result
 
 
-def test_a_single_found_on_an_album_goes_to_the_album(tmp_path, isolated):
+def test_a_loose_track_stays_a_single(tmp_path, isolated):
     artist = {"name": "X"}
     isolated.update({
-        "search": {"data": [{"title": "Song", "artist": artist, "album": {"id": i}}
-                            for i in (1, 2)]},
-        "album/1": {"record_type": "single", "artist": artist, "title": "Song",
-                    "release_date": "2018-01-01"},
+        "search": {"data": [{"title": "Song", "artist": artist, "album": {"id": 2}}]},
         "album/2": {"record_type": "album", "artist": artist, "title": "Big",
                     "release_date": "2018-06-01", "nb_tracks": 12},
-        "album/2/tracks": {"data": [{"title": "Song", "track_position": 3,
-                                     "disk_number": 1}]},
     })
     source = tmp_path / "in"
-    make_flac(source / "a.flac", artist="X", title="Song", releasetype="single")
-    assert plan(source, tmp_path / "out") == ["X/Albums/Big (2018)/03 - Song.flac"]
+    make_flac(source / "a.flac", artist="X", title="Song")
+    make_flac(source / "b.flac", artist="X", title="Tagged", releasetype="single")
+    assert plan(source, tmp_path / "out") == [
+        "X/Singles/Song/Song.flac", "X/Singles/Tagged/Tagged.flac"]
+
+
+def test_a_track_of_a_tagged_album_uses_deezer_for_the_type(tmp_path, isolated):
+    artist = {"name": "5SOS"}
+    isolated.update({"search/album": {"data": [
+        {"title": "Youngblood", "artist": artist, "record_type": "single"},
+        {"title": "Youngblood", "artist": artist, "record_type": "album"}]}})
+    source = tmp_path / "in"
+    make_flac(source / "a.flac", artist="5SOS", album="Youngblood",
+              title="Want You Back", tracknumber="2")
+    assert plan(source, tmp_path / "out") == [
+        "5SOS/Albums/Youngblood/02 - Want You Back.flac"]

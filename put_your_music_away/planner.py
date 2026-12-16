@@ -123,8 +123,7 @@ def make_plan(source, destination, language="en",
         tracks.append(track)
 
     merge_featurings(tracks, destination)
-    Deezer(data_dir() / "deezer_cache.json", log).complete(
-        tracks, lambda group: category(group) == "Singles", progress)
+    Deezer(data_dir() / "deezer_cache.json", log).complete(tracks, progress)
 
     releases = defaultdict(list)
     for track in tracks:

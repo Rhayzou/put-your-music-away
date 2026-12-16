@@ -75,57 +75,6 @@ class Deezer:
         self.log("deezer_error", error=error)
         return None
 
-    def find_origin(self, track):
-        """Is this single track also part of an album or an EP?
-
-        Updates the track in place. Returns False if Deezer did not answer.
-        """
-        answer = self.get("search", limit=25,
-                          q=query(artist=track.artist, track=track.title))
-        if answer is None:
-            return False
-        artist, title = normalize(track.artist), normalize(track.title)
-        ids = []
-        for hit in answer.get("data", []):
-            if (normalize(hit.get("title", "")) == title
-                    and normalize(hit.get("artist", {}).get("name", "")) == artist
-                    and hit["album"]["id"] not in ids):
-                ids.append(hit["album"]["id"])
-
-        releases = []
-        for release_id in ids[:6]:
-            release = self.get(f"album/{release_id}")
-            if release is None:
-                return False
-            kind = release.get("record_type", "")
-            # Ignore compilations and releases by other artists
-            if (kind in RELEASE_ORDER
-                    and normalize(release.get("artist", {}).get("name", "")) == artist):
-                date = release.get("release_date") or "9999"
-                releases.append((RELEASE_ORDER.index(kind), date, release_id, release))
-        if not releases:
-            return True
-
-        # Album before EP before single, then the oldest one
-        rank, date, release_id, release = min(releases, key=lambda r: r[:3])
-        track.release_type = RELEASE_ORDER[rank]
-        if track.release_type == "single":
-            return True
-        listing = self.get(f"album/{release_id}/tracks", limit=200)
-        if listing is None:
-            track.release_type = ""
-            return False
-        track.album = release["title"]
-        track.year = date[:4] if date != "9999" else ""
-        track.total = release.get("nb_tracks", 0)
-        track.number = track.disc = 0
-        for item in listing.get("data", []):
-            if normalize(item.get("title", "")) == title:
-                track.number = item.get("track_position", 0)
-                track.disc = item.get("disk_number", 0)
-                break
-        return True
-
     def find_type(self, tracks):
         """Find the release type of several tracks sharing the same album tag."""
         first = tracks[0]
@@ -151,31 +100,22 @@ class Deezer:
                 track.release_type = best
         return True
 
-    def complete(self, tracks, is_single, progress=lambda done, total: None):
-        """Fill in the release type (and album) of every track.
+    def complete(self, tracks, progress=lambda done, total: None):
+        """Fill in the release type of every group of tracks that has an album tag.
 
-        `is_single(group)` tells whether a group would be filed as a single.
+        Tracks without an album tag are never looked up: a loose track stays
+        a single, it is not moved into an album it may also appear on.
         """
         albums = defaultdict(list)
         for track in tracks:
-            if not track.compilation:
-                key = (normalize(track.artist), normalize(track.album or track.title))
+            if not track.compilation and track.album:
+                key = (normalize(track.artist), normalize(track.album))
                 albums[key].append(track)
 
         def handle(group):
-            first = group[0]
-            answered = True
-            if not any(t.release_type for t in group):
-                alone = (len(group) == 1 and
-                         normalize(first.album) in ("", normalize(first.title)))
-                answered = (self.find_origin(first) if alone
-                            else self.find_type(group))
-            # Albums come first: before filing something as a single (even if
-            # its tags say so), check that it is not also on an album
-            if answered and is_single(group):
-                for track in group:
-                    answered = self.find_origin(track) and answered
-            return answered
+            if any(t.release_type for t in group):
+                return True  # the tags already say it
+            return self.find_type(group)
 
         failures_in_a_row = unanswered = 0
         executor = ThreadPoolExecutor(WORKERS)
